@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#EEF2FF">
+<title>Loan Calculator</title>
+<style>
+  :root {
+    --bg: #EEF2FF;
+    --card: #FFFFFF;
+    --border: #E5E7EB;
+    --ink: #1F2937;
+    --muted: #6B7280;
+    --label: #374151;
+    --blue: #2563EB;
+    --blue-tint: #EFF6FF;
+    --gray-tint: #F9FAFB;
+    --red: #DC2626;
+    --red-bar: #EF4444;
+    --red-tint: #FEF2F2;
+    --green: #16A34A;
+    --green-bar: #22C55E;
+    --green-tint: #F0FDF4;
+    --chip: #F3F4F6;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 16px;
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
+  h1 {
+    margin: 8px 0 0;
+    font-size: 22px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .subtitle {
+    margin: 4px 0 16px;
+    font-size: 13px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .card h2 {
+    margin: 0 0 16px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .group { margin-bottom: 16px; }
+  .group:last-child { margin-bottom: 0; }
+  .group-label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .row .lbl { font-size: 12px; color: var(--muted); }
+  .row .val { font-size: 14px; font-weight: 500; }
+
+  .currency {
+    display: flex;
+    gap: 6px;
+  }
+  .currency button {
+    flex: 1;
+    appearance: none;
+    border: 0;
+    border-radius: 6px;
+    padding: 10px 0;
+    font-size: 14px;
+    font-weight: 500;
+    background: var(--chip);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .currency button.active {
+    background: var(--blue);
+    color: #fff;
+  }
+
+  /* Slider */
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+    margin: 0;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--blue);
+    cursor: pointer;
+    border: 2px solid #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,.2);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--blue);
+    cursor: pointer;
+    border: 2px solid #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,.2);
+  }
+
+  /* Summary rows */
+  .sum {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+  }
+  .sum:last-child { margin-bottom: 0; }
+  .sum .lbl { font-size: 13px; color: var(--label); }
+  .sum.monthly { background: var(--blue-tint); }
+  .sum.monthly .val { font-size: 18px; font-weight: 700; color: var(--blue); }
+  .sum.total { background: var(--gray-tint); }
+  .sum.total .val { font-size: 14px; font-weight: 500; color: var(--label); }
+  .sum.interest { background: var(--red-tint); }
+  .sum.interest .val { font-size: 14px; font-weight: 500; color: var(--red); }
+  .sum.principal { background: var(--green-tint); }
+  .sum.principal .val { font-size: 14px; font-weight: 500; color: var(--green); }
+
+  .chart-blurb {
+    font-size: 11px;
+    color: var(--muted);
+    margin: 0 0 8px;
+  }
+  canvas {
+    width: 100%;
+    height: 280px;
+    background: #fff;
+    display: block;
+  }
+  .legend {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--label);
+  }
+  .legend .item { display: flex; align-items: center; gap: 6px; }
+  .legend .swatch { width: 12px; height: 12px; border-radius: 2px; }
+  .legend .principal { background: var(--green-bar); }
+  .legend .interest { background: var(--red-bar); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Loan Calculator</h1>
+  <div class="subtitle">Annuity Method</div>
+
+  <section class="card">
+    <h2>Loan Parameters</h2>
+
+    <div class="group">
+      <span class="group-label">Currency</span>
+      <div class="currency" id="currency">
+        <button data-sym="kr">kr</button>
+        <button data-sym="$">$</button>
+        <button data-sym="€" class="active">€</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="row">
+        <span class="lbl">Loan Amount</span>
+        <span class="val" id="loanAmountLbl"></span>
+      </div>
+      <input type="range" id="loanAmount" min="0" max="2000000" step="10000" value="200000">
+    </div>
+
+    <div class="group">
+      <div class="row">
+        <span class="lbl">Interest Rate</span>
+        <span class="val" id="rateLbl"></span>
+      </div>
+      <input type="range" id="rate" min="0" max="15" step="0.1" value="3.5">
+    </div>
+
+    <div class="group">
+      <div class="row">
+        <span class="lbl">Loan Period</span>
+        <span class="val" id="yearsLbl"></span>
+      </div>
+      <input type="range" id="years" min="1" max="30" step="1" value="20">
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Payment Summary</h2>
+    <div class="sum monthly"><span class="lbl">Monthly Payment</span><span class="val" id="monthlyVal"></span></div>
+    <div class="sum total"><span class="lbl">Total Payment</span><span class="val" id="totalVal"></span></div>
+    <div class="sum interest"><span class="lbl">Total Interest</span><span class="val" id="interestVal"></span></div>
+    <div class="sum principal"><span class="lbl">Principal</span><span class="val" id="principalVal"></span></div>
+  </section>
+
+  <section class="card">
+    <h2>Payment Breakdown Over Time</h2>
+    <p class="chart-blurb">Each bar = one month. Early on, more goes to interest; later, more goes to principal.</p>
+    <canvas id="chart"></canvas>
+    <div class="legend">
+      <div class="item"><span class="swatch principal"></span>Principal</div>
+      <div class="item"><span class="swatch interest"></span>Interest</div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const state = {
+    loanAmount: 200000,
+    rate: 3.5,
+    years: 20,
+    currency: '€',
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const loanInput = $('loanAmount');
+  const rateInput = $('rate');
+  const yearsInput = $('years');
+
+  const maxLoan = () => state.currency === 'kr' ? 20000000 : 2000000;
+
+  function formatNumber(n) {
+    const r = Math.round(n);
+    const s = Math.abs(r).toString();
+    let out = '';
+    for (let i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 === 0) out += ' ';
+      out += s.charAt(i);
+    }
+    return (r < 0 ? '-' : '') + out;
+  }
+  const fmt = (n) => formatNumber(n) + ' ' + state.currency;
+
+  function monthlyPayment() {
+    const r = state.rate / 100 / 12;
+    const n = state.years * 12;
+    if (r === 0) return state.loanAmount / n;
+    const pow = Math.pow(1 + r, n);
+    return state.loanAmount * (r * pow) / (pow - 1);
+  }
+  const totalPayment = () => monthlyPayment() * state.years * 12;
+  const totalInterest = () => totalPayment() - state.loanAmount;
+
+  function buildSchedule() {
+    const r = state.rate / 100 / 12;
+    const monthly = monthlyPayment();
+    let balance = state.loanAmount;
+    const totalMonths = state.years * 12;
+    const out = new Array(totalMonths);
+    for (let m = 0; m < totalMonths; m++) {
+      const interest = balance * r;
+      const principal = monthly - interest;
+      out[m] = { principal, interest };
+      balance -= principal;
+    }
+    return out;
+  }
+
+  // Chart
+  const canvas = $('chart');
+  const ctx = canvas.getContext('2d');
+
+  function fitCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    const cssW = canvas.clientWidth;
+    const cssH = canvas.clientHeight;
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function drawChart() {
+    fitCanvas();
+    const W = canvas.clientWidth;
+    const H = canvas.clientHeight;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, W, H);
+
+    const schedule = buildSchedule();
+    if (!schedule.length) return;
+
+    const padL = 96, padR = 16, padT = 16, padB = 36;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    let maxTotal = 0;
+    for (const m of schedule) {
+      const t = m.principal + m.interest;
+      if (t > maxTotal) maxTotal = t;
+    }
+    if (maxTotal === 0) return;
+
+    // Y axis grid + labels
+    ctx.strokeStyle = '#E6E6E6';
+    ctx.fillStyle = '#828282';
+    ctx.font = '10px -apple-system, sans-serif';
+    ctx.lineWidth = 1;
+    for (let t = 0; t <= 4; t++) {
+      const y = padT + (plotH * t) / 4;
+      const value = maxTotal * (1 - t / 4);
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(padL + plotW, y);
+      ctx.stroke();
+      ctx.fillText(fmt(value), 4, y + 4);
+    }
+
+    // Bars (one per month, full slot width)
+    const n = schedule.length;
+    const slotW = plotW / n;
+    for (let i = 0; i < n; i++) {
+      const mb = schedule[i];
+      const total = mb.principal + mb.interest;
+      const x = padL + slotW * i;
+      const totalH = (total / maxTotal) * plotH;
+      const interestH = (mb.interest / total) * totalH;
+      const principalH = totalH - interestH;
+      const yTop = padT + plotH - totalH;
+
+      ctx.fillStyle = '#EF4444';
+      ctx.fillRect(x, yTop + principalH, slotW, interestH);
+      ctx.fillStyle = '#22C55E';
+      ctx.fillRect(x, yTop, slotW, principalH);
+    }
+
+    // X axis labels at year boundaries
+    ctx.fillStyle = '#828282';
+    const yearStep = state.years <= 10 ? 1 : (state.years <= 20 ? 2 : 5);
+    for (let y = 1; y <= state.years; y++) {
+      if (y % yearStep !== 0 && y !== state.years) continue;
+      const monthIdx = y * 12 - 1;
+      const x = padL + slotW * monthIdx + slotW / 2;
+      ctx.fillText('Y' + y, x - 8, H - padB + 14);
+    }
+    ctx.fillText('Year', padL + plotW / 2 - 14, H - 4);
+  }
+
+  function render() {
+    $('loanAmountLbl').textContent = fmt(state.loanAmount);
+    $('rateLbl').textContent = state.rate.toFixed(1) + ' %';
+    $('yearsLbl').textContent = state.years + ' years';
+
+    $('monthlyVal').textContent = fmt(monthlyPayment());
+    $('totalVal').textContent = fmt(totalPayment());
+    $('interestVal').textContent = fmt(totalInterest());
+    $('principalVal').textContent = fmt(state.loanAmount);
+
+    loanInput.max = maxLoan();
+    if (state.loanAmount > maxLoan()) state.loanAmount = maxLoan();
+    loanInput.value = state.loanAmount;
+
+    drawChart();
+  }
+
+  // Wire inputs
+  loanInput.addEventListener('input', (e) => {
+    const v = parseFloat(e.target.value);
+    state.loanAmount = Math.round(v / 10000) * 10000;
+    render();
+  });
+  rateInput.addEventListener('input', (e) => {
+    state.rate = Math.round(parseFloat(e.target.value) * 10) / 10;
+    render();
+  });
+  yearsInput.addEventListener('input', (e) => {
+    state.years = parseInt(e.target.value, 10);
+    render();
+  });
+  document.getElementById('currency').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-sym]');
+    if (!btn) return;
+    state.currency = btn.dataset.sym;
+    document.querySelectorAll('#currency button').forEach((b) => {
+      b.classList.toggle('active', b === btn);
+    });
+    render();
+  });
+
+  window.addEventListener('resize', drawChart);
+  render();
+})();
+</script>
+</body>
+</html>
